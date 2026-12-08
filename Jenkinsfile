@@ -1,24 +1,47 @@
 pipeline {
-  agent any
-  environment { MY_GLOBAL_VARIABLE = 'demo' }
-  stages {
-    stage('Build') {
-      steps { echo 'Сборка приложения...' }
+    agent any
+    environment {
+        APP_NAME = 'jenkins-pipeline-demo'
     }
-    stage('Test') {
-      steps { echo 'Тестирование приложения...' }
+    stages {
+        stage('Build') {
+            steps {
+                echo "Building ${env.APP_NAME}, build #${env.BUILD_NUMBER}..."
+                sh 'ls -lh'
+            }
+        }
+        stage('Test') {
+            steps {
+                echo 'Testing...'
+            }
+        }
+        stage('Deploy to Staging') {
+            steps {
+                sh 'chmod u+x deploy smoke-tests'
+                sh './deploy staging'
+                sh './smoke-tests'
+            }
+        }
+        stage('Approval') {
+            steps {
+                input 'Deploy to production?'
+            }
+        }
+        stage('Deploy to Production') {
+            steps {
+                sh './deploy production'
+            }
+        }
     }
-    stage('Deploy to Staging') {
-      steps { echo 'Развёртывание в Staging...' }
+    post {
+        always {
+            deleteDir()
+        }
+        success {
+            echo 'Pipeline succeeded'
+        }
+        failure {
+            echo 'Pipeline failed'
+        }
     }
-    stage('Deploy to Production') {
-      steps {
-        echo "Развёртывание в Production, переменная: ${env.MY_GLOBAL_VARIABLE}"
-      }
-    }
-  }
-  post {
-    success { echo 'Pipeline выполнен успешно' }
-    failure { echo 'Pipeline завершился с ошибкой' }
-  }
 }
